@@ -1,0 +1,52 @@
+import requests
+from config import headers
+from config import cookies
+from lxml import html
+from openpyxl import Workbook
+from openpyxl.styles import Font, Alignment
+
+names = []
+quantity = []
+prices = []
+
+for count in range(1, 14):
+    url = f'https://monetka.ru/catalog/konditerskie-izdeliya-250000151/page/{count}/'
+    html_text = requests.get(url, headers=headers, cookies=cookies)
+    if html_text.status_code == 200:
+
+        original_text = html.fromstring(html_text.text)
+
+        names_ = original_text.xpath('//span[@class="card-name_content"]/text()')
+        quantity_ = original_text.xpath('//div[@class="max-amount"]/text()')
+        prices_ = original_text.xpath('//span[@class="main-price title-20-16 __accent" or @class="main-price title-20-16 fix-position"]/text()')
+
+        names.extend(names_)
+        quantity.extend(quantity_)
+        prices.extend(prices_)
+
+    else: print(html_text.status_code)
+
+wb = Workbook()     #Confectionery products
+if 'Sheet' in wb.sheetnames:
+    def_sheet = wb['Sheet']
+    wb.remove(def_sheet)
+
+Confectionery_products = wb.create_sheet('Confectionery products')
+Confectionery_products['A1'].value = 'Название'
+Confectionery_products['A1'].font = Font(bold=True, size=15)
+Confectionery_products['A1'].alignment = Alignment(horizontal='center', vertical='center')
+
+Confectionery_products['B1'].value = 'Количество'
+Confectionery_products['B1'].font = Font(bold=True, size=15)
+Confectionery_products['B1'].alignment = Alignment(horizontal='center', vertical='center')
+
+Confectionery_products['C1'].value = 'Цена'
+Confectionery_products['C1'].font = Font(bold=True, size=15)
+Confectionery_products['C1'].alignment = Alignment(horizontal='center', vertical='center')
+
+for count in range(2, len(names)+2):
+    Confectionery_products[f'A{count}'] = names[count-2]
+    Confectionery_products[f'B{count}'] = quantity[count-2]
+    Confectionery_products[f'C{count}'] = prices[count-2]
+
+wb.save('list_of_Confectionery_products.xlsx')
